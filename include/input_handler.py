@@ -45,8 +45,8 @@ def parse_arguments():
         user_resolution,
         record)
 
-# #check if the model file exists and is valid
+#check if the model file exists and is valid
 def validate_model(model_path):
-    if(not os.path.exists(args.model_path)):
+    if(not os.path.exists(model_path)):
         print('ERROR: Model path is invalid or model was not found. Make sure the model filename was entered correctly')
         sys.exit(0)

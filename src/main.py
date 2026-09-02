@@ -1,7 +1,7 @@
 # import necessary libraries 
 import os 
 import sys
-from include.input_handler import parse_arguments
+from include.input_handler import parse_arguments, validate_model
 import glob 
 import time
 import subprocess
@@ -12,16 +12,14 @@ from ultralytics import YOLO
 import threading
 from queue import Queue
 
-
+#parse model argument from terminal 
 args = parse_arguments()
 
 #check if the model file exists and is valid
-if(not os.path.exists(model_path)):
-    print('ERROR: Model path is invalid or model was not found. Make sure the model filename was entered correctly')
-    sys.exit(0)
+validate_model(args.model_path)
 
 #load the model into memory and get the label map 
-model = YOLO(model_path, task="segment")
+model = YOLO(args.model_path, task="segment")
 labels = model.names
 
 #parse input to determine if the source is a file, folder, video or USB camera.
@@ -29,10 +27,10 @@ labels = model.names
 img_ext_list = ['.jpg','.JPG','.jpeg','.JPEG','.png','.PNG','.bmp','.BMP']
 vid_ext_list = ['.avi','.mov','.mp4','.mkv','.wmv']
 
-if os.path.isdir(img_source):
+if os.path.isdir(args.img_source):
     source_type = 'folder'
-elif os.path.isfile(img_source):
-    _, ext = os.path.splitext(img_source)
+elif os.path.isfile(args.img_source):
+    _, ext = os.path.splitext(args.img_source)
     if ext in img_ext_list:
         source_type = 'image'
     elif ext in vid_ext_list:
@@ -40,27 +38,27 @@ elif os.path.isfile(img_source):
     else: 
         print(f'file extention (ext) is not supported')
         sys.exit(0)
-elif 'usb' in img_source:
+elif 'usb' in args.img_source:
     source_type = 'usb'
-    usb_idx = int(img_source[3:])
-elif 'picamera' in img_source:
+    usb_idx = int(args.img_source[3:])
+elif 'picamera' in args.img_source:
     source_type = 'picamera'
-    picam_idx = int(img_source[8:])
+    picam_idx = int(args.img_source[8:])
 else:
-    print(f'Input {img_source} is invalid. Please try again')
+    print(f'Input {args.img_source} is invalid. Please try again')
     sys.exit(0)
 
 # Parse user-specified display resolution
 resize = False
-if user_resolution :
+if args.user_resolution :
     resize = True
-    resW, resH = int(user_resolution .split('x')[0]), int(user_resolution .split('x')[1])
+    resW, resH = int(args.user_resolution .split('x')[0]), int(args.user_resolution .split('x')[1])
 
-if record:
+if args.record:
     if source_type not in ['video','usb']:
         print('Recording only works for video and camera sources. Please try again')
         sys.exit(0)
-    if not user_resolution :
+    if not args.user_resolution :
         print('Please specify resolution to record vidio at.')
         sys.exit(0)
 
@@ -71,22 +69,22 @@ if record:
     
 #load or intilize image source
 if source_type == 'image':
-    imgs_list = [img_source]
+    imgs_list = [args.img_source]
 elif source_type == 'folder':
     imgs_list = []
-    filelist = glob.glob(img_source + '/*')
+    filelist = glob.glob(args.img_source + '/*')
     for file in filelist:
         _, file_ext = os.path.splitext(file)
         if file_ext in img_ext_list:
             imgs_list.append(file)
 elif source_type == 'video' or source_type == 'usb':
 
-    if source_type == 'video': cap_arg = img_source
+    if source_type == 'video': cap_arg = args.img_source
     elif source_type == 'usb': cap_arg = usb_idx
     cap = cv2.VideoCapture(cap_arg)
 
     # Set camera or video resolution if specified by user
-    if user_resolution :
+    if args.user_resolution :
         ret = cap.set(3, resW)
         ret = cap.set(4, resH)
 
