@@ -22,23 +22,8 @@ validate_model(args.model_path)
 model = YOLO(args.model_path, task="segment")
 labels = model.names
 
-#parse input to determine if the source is a file, folder, video or USB camera.
-
-img_ext_list = ['.jpg','.JPG','.jpeg','.JPEG','.png','.PNG','.bmp','.BMP']
-vid_ext_list = ['.avi','.mov','.mp4','.mkv','.wmv']
-
-if os.path.isdir(args.img_source):
-    source_type = 'folder'
-elif os.path.isfile(args.img_source):
-    _, ext = os.path.splitext(args.img_source)
-    if ext in img_ext_list:
-        source_type = 'image'
-    elif ext in vid_ext_list:
-        source_type = 'video'
-    else: 
-        print(f'file extention (ext) is not supported')
-        sys.exit(0)
-elif 'usb' in args.img_source:
+#parse input to determine if the source is USB camera or pi_cam.
+if 'usb' in args.img_source:
     source_type = 'usb'
     usb_idx = int(args.img_source[3:])
 elif 'picamera' in args.img_source:
@@ -55,8 +40,8 @@ if args.user_resolution :
     resW, resH = int(args.user_resolution .split('x')[0]), int(args.user_resolution .split('x')[1])
 
 if args.record:
-    if source_type not in ['video','usb']:
-        print('Recording only works for video and camera sources. Please try again')
+    if source_type not in ['usb']:
+        print('Recording only works for camera sources. Please try again')
         sys.exit(0)
     if not args.user_resolution :
         print('Please specify resolution to record vidio at.')
@@ -67,23 +52,13 @@ if args.record:
         record_fps = 30
         recorder = cv2.VideoWriter(record_name, cv2.VideoWriter_fourcc(*'MJPG'),record_fps, (resW,resH))
     
-#load or intilize image source
-if source_type == 'image':
-    imgs_list = [args.img_source]
-elif source_type == 'folder':
-    imgs_list = []
-    filelist = glob.glob(args.img_source + '/*')
-    for file in filelist:
-        _, file_ext = os.path.splitext(file)
-        if file_ext in img_ext_list:
-            imgs_list.append(file)
-elif source_type == 'video' or source_type == 'usb':
+# Intilize image source
 
-    if source_type == 'video': cap_arg = args.img_source
-    elif source_type == 'usb': cap_arg = usb_idx
+if source_type == 'usb':
+    if source_type == 'usb': cap_arg = usb_idx
     cap = cv2.VideoCapture(cap_arg)
 
-    # Set camera or video resolution if specified by user
+    # Set camera resolution if specified by user
     if args.user_resolution :
         ret = cap.set(3, resW)
         ret = cap.set(4, resH)
