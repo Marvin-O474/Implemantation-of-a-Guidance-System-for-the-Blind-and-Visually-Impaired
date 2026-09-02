@@ -1,7 +1,7 @@
 # import necessary libraries 
 import os 
 import sys
-import argparse
+from include.input_handler import parse_arguments
 import glob 
 import time
 import subprocess
@@ -12,29 +12,8 @@ from ultralytics import YOLO
 import threading
 from queue import Queue
 
-# Define and parse user input argument 
-parser = argparse.ArgumentParser()
-parser.add_argument('--model', help='Path to YOLO model file (example: "runs/detect/train/weights/best.pt")',
-                    required=True)
-parser.add_argument('--source', help='Image source, can be image file ("test.jpg"), \
-                    image folder ("test_dir"), video file ("testvid.mp4"), or index of USB camera ("usb0")', 
-                    required=True)
-parser.add_argument('--thresh', help='Minimum confidence threshold for displaying detected objects (example: "0.4")',
-                    default=0.5)
-parser.add_argument('--resolution', help='Resolution in WxH to display inference results at (example: "640x480"), \
-                    otherwise, match source resolution',
-                    default=None)
-parser.add_argument('--record', help='Record results from video or webcam and save it as "demo1.avi". Must specify --resolution argument to record.',
-                    action='store_true')
 
-args = parser.parse_args()
-
-#parse user inputs
-model_path = args.model
-img_source = args.source 
-min_thresh = args.thresh
-user_res = args.resolution 
-record = args. record
+args = parse_arguments()
 
 #check if the model file exists and is valid
 if(not os.path.exists(model_path)):
@@ -73,15 +52,15 @@ else:
 
 # Parse user-specified display resolution
 resize = False
-if user_res:
+if user_resolution :
     resize = True
-    resW, resH = int(user_res.split('x')[0]), int(user_res.split('x')[1])
+    resW, resH = int(user_resolution .split('x')[0]), int(user_resolution .split('x')[1])
 
 if record:
     if source_type not in ['video','usb']:
         print('Recording only works for video and camera sources. Please try again')
         sys.exit(0)
-    if not user_res:
+    if not user_resolution :
         print('Please specify resolution to record vidio at.')
         sys.exit(0)
 
@@ -107,7 +86,7 @@ elif source_type == 'video' or source_type == 'usb':
     cap = cv2.VideoCapture(cap_arg)
 
     # Set camera or video resolution if specified by user
-    if user_res:
+    if user_resolution :
         ret = cap.set(3, resW)
         ret = cap.set(4, resH)
 
