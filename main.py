@@ -33,29 +33,19 @@ else:
     print(f'Input {args.img_source} is invalid. Please try again')
     sys.exit(0)
 
-# Parse user-specified display resolution
-resize = False
-if args.user_resolution :
-    resize = True
-    resW, resH = int(args.user_resolution .split('x')[0]), int(args.user_resolution .split('x')[1])
-
+# verify camera source and set up recording if requested
 if args.record:
-    if source_type not in ['usb']:
-        print('Recording only works for camera sources. Please try again')
+    if source_type not in ['usb', 'picamera']:
+        print('Recording needs a camera source')
         sys.exit(0)
-    if not args.user_resolution :
-        print('Please specify resolution to record vidio at.')
-        sys.exit(0)
-
-        # set up recording
+        
         record_name = 'demo1.avi'
         record_fps = 30
-        recorder = cv2.VideoWriter(record_name, cv2.VideoWriter_fourcc(*'MJPG'),record_fps, (resW,resH))
-    
+        recorder = cv2.VideoWriter(record_name, cv2.VideoWriter_fourcc(*'MJPG'),record_fps, (1280,720))
+  
 # Intilize image source
-
 if source_type == 'usb':
-    if source_type == 'usb': cap_arg = usb_idx
+    if source_type == 'usb': cap_arg = usb_idx  
     cap = cv2.VideoCapture(cap_arg)
 
     # Set camera resolution if specified by user
