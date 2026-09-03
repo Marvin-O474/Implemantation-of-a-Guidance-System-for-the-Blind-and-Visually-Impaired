@@ -33,28 +33,28 @@ else:
     print(f'Input {args.img_source} is invalid. Please try again')
     sys.exit(0)
 
-# verify camera source and set up recording if requested
+# set up recording if requested
+recorder = None
 if args.record:
     if source_type not in ['usb', 'picamera']:
         print('Recording needs a camera source')
         sys.exit(0)
         
         record_name = 'demo1.avi'
+        fourcc = cv2.VideoWriter_fourcc(*'MJPG')
         record_fps = 30
-        recorder = cv2.VideoWriter(record_name, cv2.VideoWriter_fourcc(*'MJPG'),record_fps, (1280,720))
+        recorder = cv2.VideoWriter(record_name, fourcc,record_fps, (1280,720))
   
 # Intilize image source
 if source_type == 'usb':
     if source_type == 'usb': cap_arg = usb_idx  
     cap = cv2.VideoCapture(cap_arg)
 
-    # Set camera resolution if specified by user
-    if args.user_resolution :
-        ret = cap.set(3, resW)
-        ret = cap.set(4, resH)
-
 elif source_type == 'picamera':
     from picamera2 import Picamera2
+    # resW and resH are palceholder values and should be adjusted based on a camera and processing requirements 
+    resW = 1280
+    resH = 720
     cap = Picamera2()
     cap.configure(cap.create_video_configuration(main={"format": 'XRGB8888', "size": (resW, resH)}))
     cap.start()
@@ -254,6 +254,8 @@ while cap.isOpened():
     #read a frame from the video 
     success, frame = cap.read()
 
+    if args.record and recorder is not None:
+        recorder.write(frame) 
     if success:
         start = time.perf_counter()
         # Run inference on the frame  
@@ -366,4 +368,6 @@ while cap.isOpened():
 # Clean shutdown
 GPIO.cleanup()  
 cap.release()
+if recorder:
+    recorder.release()
 cv2.destroyAllWindows()
