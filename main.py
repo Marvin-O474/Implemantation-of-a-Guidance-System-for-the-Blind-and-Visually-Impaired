@@ -33,13 +33,10 @@ else:
     print(f'Input {args.img_source} is invalid. Please try again')
     sys.exit(0)
 
-
-  
 # Intilize image source
 if source_type == 'usb':
     if source_type == 'usb': cap_arg = usb_idx  
     cap = cv2.VideoCapture(cap_arg)
-
 elif source_type == 'picamera':
     from picamera2 import Picamera2
     # resW and resH are palceholder values and should be adjusted based on a camera and processing requirements 
@@ -235,24 +232,23 @@ GPIO_MOTOR = 17
 GPIO.setup(GPIO_MOTOR, GPIO.OUT)
 
 
-# Main processing loop
-frame_count = 0
-speak_every_n_frames = 15  # Speak every N frames to reduce frequency
 
+frame_count = 0
+speak_every_n_frames = 15  # to reduce frequency
+
+# Main processing loop
 #loop through the video frames
 while cap.isOpened():
     #read a frame from the video 
     success, frame = cap.read()
         
     if success:
-        if args.record and recorder is not None:
-            recorder.write(frame) 
+        # Determine inference FPS - which it is the number of frame processed by the model per second. 
         start = time.perf_counter()
-        # Run inference on the frame  
         results = model(frame)
         end = time.perf_counter()
         total_time = end - start 
-        fps = 1 / total_time 
+        inference_fps = 1 / total_time 
 
         # Handle TTS with reduced frequency and better synchronization
         detections = results[0].boxes
@@ -320,7 +316,7 @@ while cap.isOpened():
         #visulize the results on the frame
         annotated_frame = results[0].plot() 
         #show FPS on frame 
-        cv2.putText(annotated_frame, f'FPS:{int(fps)}',  (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
+        cv2.putText(annotated_frame, f'Inference FPS:{int(inference_fps)}',  (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
         #show distance on the frame 
         cv2.putText(annotated_frame, f'Distance to The Closet Obstacle: {int(distance)}cm', (10, 70), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 0, 255), 2)
 
