@@ -33,17 +33,7 @@ else:
     print(f'Input {args.img_source} is invalid. Please try again')
     sys.exit(0)
 
-# set up recording if requested
-recorder = None
-if args.record:
-    if source_type not in ['usb', 'picamera']:
-        print('Recording needs a camera source')
-        sys.exit(0)
-        
-        record_name = 'demo1.avi'
-        fourcc = cv2.VideoWriter_fourcc(*'MJPG')
-        record_fps = 30
-        recorder = cv2.VideoWriter(record_name, fourcc,record_fps, (1280,720))
+
   
 # Intilize image source
 if source_type == 'usb':
@@ -253,10 +243,10 @@ speak_every_n_frames = 15  # Speak every N frames to reduce frequency
 while cap.isOpened():
     #read a frame from the video 
     success, frame = cap.read()
-
-    if args.record and recorder is not None:
-        recorder.write(frame) 
+        
     if success:
+        if args.record and recorder is not None:
+            recorder.write(frame) 
         start = time.perf_counter()
         # Run inference on the frame  
         results = model(frame)
@@ -368,6 +358,4 @@ while cap.isOpened():
 # Clean shutdown
 GPIO.cleanup()  
 cap.release()
-if recorder:
-    recorder.release()
 cv2.destroyAllWindows()

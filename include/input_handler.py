@@ -10,7 +10,6 @@ class Arguments:
     model_path: str
     img_source: str
     confidence_thresh: float
-    record: bool
 
 # Define and parse input argument gotten from command line
 def parse_arguments():
@@ -22,22 +21,19 @@ def parse_arguments():
                     required=True)
     cli_argument .add_argument('--thresh', help='Minimum confidence threshold for displaying detected objects (example: "0.4")',
                     default=0.5)
-    cli_argument .add_argument('--record', help='Record results from video or webcam and save it as "demo1.avi". Must specify --resolution argument to record.',
-                    action='store_true')
 
-    args = cli_argument .parse_args()
+    args = cli_argument.parse_args()
 
 #parse user inputs
     model_path = args.model
     img_source = args.source 
     confidence_thresh = args.thresh
-    record = args.record
 
     return Arguments(
         model_path,
         img_source,
-        confidence_thresh, 
-        record)
+        confidence_thresh
+        )
 
 #check if the model file exists and is valid
 def validate_model(model_path):
