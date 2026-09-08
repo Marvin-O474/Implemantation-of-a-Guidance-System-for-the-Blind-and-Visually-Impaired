@@ -28,22 +28,24 @@ if 'usb' in args.img_source:
     usb_idx = int(args.img_source[3:])
 elif 'picamera' in args.img_source:
     source_type = 'picamera'
-    picam_idx = int(args.img_source[8:])
 else:
     print(f'Input {args.img_source} is invalid. Please try again')
     sys.exit(0)
 
 # Intilize image source
-if source_type == 'usb':
-    if source_type == 'usb': cap_arg = usb_idx  
-    cap = cv2.VideoCapture(cap_arg)
+if source_type == 'usb':  
+    cap = cv2.VideoCapture(usb_idx)
 elif source_type == 'picamera':
     from picamera2 import Picamera2
     # resW and resH are palceholder values and should be adjusted based on a camera and processing requirements 
     resW = 1280
     resH = 720
     cap = Picamera2()
-    cap.configure(cap.create_video_configuration(main={"format": 'XRGB8888', "size": (resW, resH)}))
+    cap.configure(
+        cap.create_video_configuration(
+            main={"format": 'XRGB8888', "size": (resW, resH)}
+        )
+    )
     cap.start()
 
 
@@ -352,6 +354,10 @@ while cap.isOpened():
         break
         
 # Clean shutdown
-GPIO.cleanup()  
-cap.release()
+GPIO.cleanup() 
+#consitional shutdoen based on cammera type 
+if source_type == 'usb':
+    cap.release()
+elif source_type == 'picamera':
+    cap.stop() 
 cv2.destroyAllWindows()
