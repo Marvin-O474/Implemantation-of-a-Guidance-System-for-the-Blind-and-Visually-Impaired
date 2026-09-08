@@ -1,7 +1,7 @@
 # import necessary libraries 
 import os 
 import sys
-from include.input_handler import parse_arguments, validate_model
+from include.input_handler import parse_arguments, validate_model, initialize_camera
 import glob 
 import time
 import subprocess
@@ -22,32 +22,7 @@ validate_model(args.model_path)
 model = YOLO(args.model_path, task="segment")
 labels = model.names
 
-#parse input to determine if the source is USB camera or pi_cam.
-if 'usb' in args.img_source:
-    source_type = 'usb'
-    usb_idx = int(args.img_source[3:])
-elif 'picamera' in args.img_source:
-    source_type = 'picamera'
-else:
-    print(f'Input {args.img_source} is invalid. Please try again')
-    sys.exit(0)
-
-# Intilize image source
-if source_type == 'usb':  
-    cap = cv2.VideoCapture(usb_idx)
-elif source_type == 'picamera':
-    from picamera2 import Picamera2
-    # resW and resH are palceholder values and should be adjusted based on a camera and processing requirements 
-    resW = 1280
-    resH = 720
-    cap = Picamera2()
-    cap.configure(
-        cap.create_video_configuration(
-            main={"format": 'XRGB8888', "size": (resW, resH)}
-        )
-    )
-    cap.start()
-
+source_type, cap = initialize_camera(args.img_source)
 
 def generate_centroid_on_mask(binary_mask):
     # Convert to uint8 and invert: free space=255, obstacles=0

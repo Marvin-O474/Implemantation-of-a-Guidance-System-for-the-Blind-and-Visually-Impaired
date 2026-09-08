@@ -2,6 +2,7 @@ import argparse
 from dataclasses import dataclass
 import sys
 import os
+import cv2 
 ######################## HANDLING TERMINAL PARAMETERS ##########################
 
 #intialize input arguments as a dataclass
@@ -41,4 +42,35 @@ def validate_model(model_path):
         print('ERROR: Model path is invalid or model was not found. Make sure the model filename was entered correctly')
         sys.exit(0)
 
+
+######################## HANDLING CAMERA SOURCES ##########################
+
+def initialize_camera(img_source):
+    #parse input to determine if the source is USB camera or pi_cam.
+    if 'usb' in img_source:
+        source_type = 'usb'
+        usb_idx = int(img_source[3:])
+    elif 'picamera' in img_source:
+        source_type = 'picamera'
+    else:
+        print(f'Input {img_source} is invalid. Please try again')
+        sys.exit(0)
+
+# Intilize image source
+    if source_type == 'usb':  
+        cap = cv2.VideoCapture(usb_idx)
+    elif source_type == 'picamera':
+        from picamera2 import Picamera2
+    # resW and resH are palceholder values and should be adjusted based on a camera and processing requirements 
+        resW = 1280
+        resH = 720
+        cap = Picamera2()
+        cap.configure(
+        cap.create_video_configuration(
+            main={"format": 'XRGB8888', "size": (resW, resH)}
+        )
+    )
+        cap.start()
+
+    return source_type,cap
 
