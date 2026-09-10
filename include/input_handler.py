@@ -43,7 +43,7 @@ def validate_model(model_path):
         sys.exit(0)
 
 
-######################## HANDLING CAMERA SOURCES ##########################
+######################## HANDLING CAMERA SOURCE ##########################
 
 def initialize_camera(img_source):
     #parse input to determine if the source is USB camera or pi_cam.

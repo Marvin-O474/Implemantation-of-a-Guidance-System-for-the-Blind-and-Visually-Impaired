@@ -72,32 +72,40 @@ def generate_centroid_on_mask(binary_mask):
     
     return overlay, cx_int, cy_int 
 
-# enabling Text-to-Speech (TTS) engine using espeak via subprocess
-# Variables for managing TTS Engine
-# Implementing TTS on a separate thread for unhindered delivery 
-tts_lock = threading.Lock()
+#To enable AVS speech system without hoaulting other parts of the system.Threading is used 
+#with subprocess used to implicitly hand over speech to the linux OS 
+#This is a concurrency approach that is okay for now but should be scaled to use Parallelism with multiprocessing as project grows
+
+
+tts_lock = threading.Lock() #to avoid race conditions
 is_speaking = False
 last_spoken_time = 0
-speech_interval = 1.0  # Minimum interval between speech announcements (seconds)
+speech_interval = 1.0  # in seconds 
 espeak_process = None  # Track the current espeak subprocess
 
-#Clean label text for better TTS pronunciation
+# for better TTS pronunciation
 def clean_label(label_str):
     label_str = label_str.replace('_', ' ')
-    return ''.join(char for char in label_str if char.isalnum() or char.isspace())
+    cleaned_chars = []
+    for char in label_str:
+        if char.isalnum() or char.isspace():
+         cleaned_chars.append(char)
+    cleaned_str = "".join(cleaned_chars)
+
+    return cleaned_str
 
 #to manage speech
 def speak_current_detections(detections):
-    """Speak current detections with counts, e.g., '3 chairs, bed and person'"""
+    #Speak current detections with counts, e.g., '3 chairs, bed and person
     global is_speaking, last_spoken_time, espeak_process
     
     current_time = time.time()
     
-    # Skip if we spoke too recently (throttling)
+    # don't speak if it spoke too recently
     if current_time - last_spoken_time < speech_interval:
         return
         
-    # Skip if currently speaking (avoid overlap)
+    # don't speak if currently speaking (overlaps)
     with tts_lock:
         if is_speaking:
             return
@@ -144,8 +152,9 @@ def speak_current_detections(detections):
         with tts_lock:
             is_speaking = False
 
-#Launch TTS in separate thread to avoid blocking main loop
-def async_speak_detections(detections):
+
+def speak(detections):
+    #Launch TTS in separate thread to avoid blocking main loop
     tts_thread = threading.Thread(target=speak_current_detections, args=(detections,), daemon=True)
     tts_thread.start()
 
@@ -233,7 +242,7 @@ while cap.isOpened():
         
         # Only speak on certain frames to reduce audio overlap
         if frame_count % speak_every_n_frames == 0:
-            async_speak_detections(detections)
+            speak(detections)
 
         # measure distance using ultrasonic sensor 
         # Send a 10µs pulse to Trigger pin
