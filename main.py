@@ -92,22 +92,10 @@ def clean_label(label_str):
 
     return cleaned_str
 
-#to manage speech
+#creating thread task to handle TTS
 def speak_current_detections(detections):
     #Speak current detections with counts, e.g., '3 chairs, bed and person
     global is_speaking, last_spoken_time, espeak_process
-    
-    current_time = time.time()
-    
-    # don't speak if it spoke too recently
-    if current_time - last_spoken_time < speech_interval:
-        return
-        
-    # don't speak if currently speaking (overlap)
-    with tts_lock:
-        if is_speaking:
-            return
-        is_speaking = True
     
     try:
         if detections is not None and detections.cls is not None:
@@ -144,18 +132,32 @@ def speak_current_detections(detections):
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL
                 )
-                last_spoken_time = current_time
+                last_spoken_time = time.time()
                 
     finally:
         with tts_lock:
             is_speaking = False
 
-
+#public wrapper function to enable speech
 def speak(detections):
+    global is_speaking
+
+    current_time = time.time()
+
+    # performing outside of thread to avoid creating short lived threads and wastinf cpu cycles
+    # don't speak if it spoke too recently
+    if current_time - last_spoken_time < speech_interval:
+            return
     
+    # don't speak if currently speaking (overlap)
+    with tts_lock:
+        if is_speaking:
+            return
+        is_speaking = True
     #Launch TTS in separate thread to avoid blocking main loop
     tts_thread = threading.Thread(target=speak_current_detections, args=(detections,), daemon=True)
     tts_thread.start()
+
 
 #define motor control 
 def control_vibration_motor(centroid_x, frame_width, distance, vibration_threshold=100):
