@@ -1,15 +1,13 @@
-# import necessary libraries 
-import os 
-import sys
+'''' AVS main program '''
+
 from include.input_handler import parse_arguments, validate_model, initialize_camera
-import glob 
 import time
 import subprocess
 import RPi.GPIO as GPIO
 import cv2 
 import numpy as np
 from ultralytics import YOLO
-import threading
+import threading  
 from queue import Queue
 
 #parse model argument from terminal 
@@ -105,7 +103,7 @@ def speak_current_detections(detections):
     if current_time - last_spoken_time < speech_interval:
         return
         
-    # don't speak if currently speaking (overlaps)
+    # don't speak if currently speaking (overlap)
     with tts_lock:
         if is_speaking:
             return
@@ -123,22 +121,22 @@ def speak_current_detections(detections):
             
             if label_counts:
                 # Create detailed announcement with counts
-                announcement_parts = []
+                announced_items  = []
                 
                 for label, count in label_counts.items():
                     if count == 1:
-                        announcement_parts.append(label)
+                        announced_items.append(label)
                     else:
-                        announcement_parts.append(f"{count} {label}s")
+                        announced_items.append(f"{count} {label}s")
                 
                 # Format the final announcement
-                if len(announcement_parts) == 1:
-                    tts_text = announcement_parts[0]
-                elif len(announcement_parts) == 2:
-                    tts_text = f"{announcement_parts[0]} and {announcement_parts[1]}"
+                if len(announced_items ) == 1:
+                    tts_text = announced_items [0]
+                elif len(announced_items ) == 2:
+                    tts_text = f"{announced_items [0]} and {announced_items [1]}"
                 else:
                     # For 3 or more items: "item1, item2, item3 and item4"
-                    tts_text = ", ".join(announcement_parts[:-1]) + f" and {announcement_parts[-1]}"
+                    tts_text = ", ".join(announced_items [:-1]) + f" and {announced_items [-1]}"
                 
                 # Speak using espeak via subprocess (blocking call for synchronization)
                 espeak_process = subprocess.run(
@@ -154,6 +152,7 @@ def speak_current_detections(detections):
 
 
 def speak(detections):
+    
     #Launch TTS in separate thread to avoid blocking main loop
     tts_thread = threading.Thread(target=speak_current_detections, args=(detections,), daemon=True)
     tts_thread.start()
