@@ -3,13 +3,11 @@
 from include.input_handler import parse_arguments, validate_model, initialize_camera
 from include.speech_handler import Speech
 import time
-import subprocess
 import RPi.GPIO as GPIO
 import cv2 
 import numpy as np
 from ultralytics import YOLO
-import threading  
-from queue import Queue
+
 
 #parse model argument from terminal 
 args = parse_arguments()
