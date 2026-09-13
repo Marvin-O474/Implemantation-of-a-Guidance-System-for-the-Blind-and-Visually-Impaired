@@ -1,7 +1,7 @@
 '''' AVS main program '''
 
-from include.input_handler import parse_arguments, validate_model, initialize_camera
-from include.speech_handler import Speech
+from services.input_service import parse_arguments, validate_model, initialize_camera
+from services.speech_service import Speech
 import time
 import RPi.GPIO as GPIO
 import cv2 
