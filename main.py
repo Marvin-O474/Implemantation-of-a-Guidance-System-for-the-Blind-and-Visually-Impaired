@@ -155,12 +155,16 @@ while cap.isOpened():
         binary_mask = np.zeros(frame.shape[:2], dtype=np.uint8)  # black mask
         masks = results[0].masks
         if masks is not None and masks.data is not None:
-            for m in masks.data:
-                m_np = m.cpu().numpy().astype(np.uint8) * 255
-                m_np_resized = cv2.resize(m_np, (frame.shape[1], frame.shape[0]), interpolation=cv2.INTER_NEAREST)  # resize to match frame size
-                binary_mask = cv2.bitwise_or(binary_mask, m_np_resized)
-        # Ensure the mask is binary: 0 for free space, 1 for obstacles
-        binary_mask = (binary_mask > 0).astype(np.uint8)
+            mask_np = masks.data.cpu().numpy().astype(bool)
+            # resize to match frame size
+            # with nearest neighbor interpolation due to computational restrianits
+            mask_np_resized = np.logical_or.reduce(mask_np, axis=0).astype(np.uint8)  
+            binary_mask = cv2.resize(mask_np_resized, (frame.shape[1], frame.shape[0]), interpolation=cv2.INTER_NEAREST)
+        # Ensure the mask is binary: 0 for free space, 1 for obstacles with a bool -> uint8 cast
+        
+        #uncomment if using other interpolation methods other than INTER_NEAREST
+        
+        #binary_mask = (binary_mask > 0).astype(np.uint8)
     
 
         # determine centroid
