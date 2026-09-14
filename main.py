@@ -2,6 +2,7 @@
 
 from services.input_service import parse_arguments, validate_model, initialize_camera
 from services.speech_service import Speech
+from sensor.ultrasonic import Ultrasonic
 import time
 import RPi.GPIO as GPIO
 import cv2 
@@ -112,25 +113,11 @@ def control_vibration_motor(centroid_x, frame_width, distance, vibration_thresho
 
 
 
-#settting up GPIO pins for ultrasonic sensor and motor
-# Set GPIO mode to BCM
-GPIO.setmode(GPIO.BCM)
-
-#For Ultrasonic sensor
-GPIO_TRIG = 27
-GPIO_ECHO = 23
-
-# Set up GPIO pins
-GPIO.setup(GPIO_TRIG, GPIO.OUT)
-GPIO.setup(GPIO_ECHO, GPIO.IN)
-
-# Ensure Trigger pin is low
-GPIO.output(GPIO_TRIG, GPIO.LOW)
-
-# Allow sensor to settle
-time.sleep(2)
+#initalize ultrasonic sensor
+sensor = Ultrasonic()
 
 #Setting up Vibration Motor 
+GPIO.setmode(GPIO.BCM)
 GPIO_MOTOR = 17
 GPIO.setup(GPIO_MOTOR, GPIO.OUT)
 
@@ -161,34 +148,8 @@ while cap.isOpened():
         if frame_count % speak_every_n_frames == 0:
             speech_system.speak(detections)
 
-        # measure distance using ultrasonic sensor 
-        # Send a 10µs pulse to Trigger pin
-        GPIO.output(GPIO_TRIG, GPIO.HIGH)
-        time.sleep(0.00001)  # 10 microseconds
-        GPIO.output(GPIO_TRIG, GPIO.LOW)
-
-        # Wait for Echo pin to go high with timeout
-        timeout = time.time() + 0.04  # 40ms timeout
-        while GPIO.input(GPIO_ECHO) == 0:
-            start_time = time.time()
-            if time.time() > timeout:
-                print("Timeout waiting for Echo high")
-                break
-
-        # Wait for Echo pin to go low with timeout
-        timeout = time.time() + 0.04  # 40ms timeout
-        while GPIO.input(GPIO_ECHO) == 1:
-            bounce_back_time = time.time()
-            if time.time() > timeout:
-                print("Timeout waiting for Echo low")
-                break
-
-        # Calculate pulse duration
-        pulse_duration = bounce_back_time - start_time
-
-        # Calculate distance (speed of sound = 34300 cm/s; divide by 2 for one-way trip)
-        distance = round(pulse_duration * 17150, 2)
-        
+        # Get distance from ultrasonic sensor
+        distance = sensor.calc_distance()
 
         # binary mask generation 
         binary_mask = np.zeros(frame.shape[:2], dtype=np.uint8)  # black mask
