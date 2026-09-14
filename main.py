@@ -27,7 +27,9 @@ speech_system = Speech(labels=labels)
 
 
 def generate_centroid_on_mask(binary_mask):
-    # Convert to uint8 and invert: free space=255, obstacles=0
+    #try to find the centroid of the largest free space region in the binary mask
+    
+    # Convert to uint8 and invert: free space=1, obstacles=0
     mask_uint8 = (binary_mask * 255).astype(np.uint8)
     inverted_mask = cv2.bitwise_not(mask_uint8)
     
@@ -41,25 +43,19 @@ def generate_centroid_on_mask(binary_mask):
         return cv2.cvtColor(mask_uint8, cv2.COLOR_GRAY2BGR)
     
     # Find largest region (skip background label 0)
-    max_area = -1
-    max_label = -1
-    for label in range(1, num_labels):
-        area = stats[label, cv2.CC_STAT_AREA]
-        if area > max_area:
-            max_area = area
-            max_label = label
+    areas = stats[1:, cv2.CC_STAT_AREA] 
+    max_label = 1 + np.argmax(areas)
     
     # Get centroid (x,y)
     cx, cy = centroids[max_label]
-    
-    # Verify centroid is in free space
     cx_int, cy_int = int(round(cx)), int(round(cy))
+
+    # Verify centroid is in free space and if not fall back to deepest interior point 
     if labels[cy_int, cx_int] != max_label:
-        # Find closest free space point if centroid falls in obstacle
-        points = np.column_stack(np.where(labels == max_label))
-        distances = ((points - [cy_int, cx_int])**2).sum(axis=1)
-        closest_idx = np.argmin(distances)
-        cy_int, cx_int = points[closest_idx]
+        region_mask = (labels == max_label).astype(np.uint8)
+        dist_transform = cv2.distanceTransform(region_mask, cv2.DIST_L2, 5)
+        _, _, _, max_loc = cv2.minMaxLoc(dist_transform)
+        cx_int, cy_int= max_loc
     
     # Create visualization
     overlay = cv2.cvtColor(mask_uint8, cv2.COLOR_GRAY2BGR)
@@ -160,10 +156,9 @@ while cap.isOpened():
             # with nearest neighbor interpolation due to computational restrianits
             mask_np_resized = np.logical_or.reduce(mask_np, axis=0).astype(np.uint8)  
             binary_mask = cv2.resize(mask_np_resized, (frame.shape[1], frame.shape[0]), interpolation=cv2.INTER_NEAREST)
-        # Ensure the mask is binary: 0 for free space, 1 for obstacles with a bool -> uint8 cast
-        
+
         #uncomment if using other interpolation methods other than INTER_NEAREST
-        
+        # Ensure the mask is binary: 0 for free space, 1 for obstacles with a bool -> uint8 cast
         #binary_mask = (binary_mask > 0).astype(np.uint8)
     
 
