@@ -5,7 +5,9 @@ from services.speech_service import Speech
 from sensor.ultrasonic import Ultrasonic
 from services.nav_logic import  generate_binary_mask, generate_centroid_on_mask
 from actuator.haptic import control_vibration_motor
+from utils.result_helper import display_results
 import time
+import numpy as np 
 import RPi.GPIO as GPIO
 import cv2 
 from ultralytics import YOLO
@@ -78,36 +80,36 @@ while cap.isOpened():
 
 
         #visulize the results on the frame
-        annotated_frame = results[0].plot() 
-        #show FPS on frame 
-        cv2.putText(annotated_frame, f'Inference FPS:{int(inference_fps)}',  (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
-        #show distance on the frame 
-        cv2.putText(annotated_frame, f'Distance to The Closet Obstacle: {int(distance)}cm', (10, 70), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 0, 255), 2)
+        annotated_frame = results[0].plot()
+        if annotated_frame is not None and annotated_frame.size > 0:
+                # system status 
+                speaking_status = "Speaking" if speech_system.is_speaking else "Ready"
+                vibration_status = "VIBRATING" if is_vibrating else "Off"
+                alignment_status = "ALIGNED" if facing_centroid else "Off-Center"
 
-        # Add speaking status indicator
-        speaking_status = "Speaking" if speech_system.is_speaking else "Ready"
-        cv2.putText(annotated_frame, f'TTS: {speaking_status}', (10, 110), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
+                #show FPS on frame 
+                result_array = [
+                    (f'Inference FPS: {int(inference_fps)}', (0, 0, 255)),
+                    (f'Distance to Closest Obstacle: {int(distance)}cm', (255, 0, 255)),
+                    (f'TTS: {speaking_status}', (0, 255, 0)),
+                    (f'Motor: {vibration_status}', (0, 0, 255) if is_vibrating else (0, 255, 0)),
+                    (f'Alignment: {alignment_status}', (0, 255, 0) if facing_centroid else (255, 0, 0)),
+                ]        
+                display_results(annotated_frame, result_array)
 
-        # Add vibration status indicators
-        vibration_status = "VIBRATING" if is_vibrating else "Off"
-        cv2.putText(annotated_frame, f'Motor: {vibration_status}', (10, 150), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255) if is_vibrating else (0, 255, 0), 2)
-        
-        alignment_status = "ALIGNED" if facing_centroid else "Off-Center"
-        cv2.putText(annotated_frame, f'Alignment: {alignment_status}', (10, 190), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0) if facing_centroid else (255, 0, 0), 2)
-        
-         # Draw center line and centroid indicator on main frame
-        if centroid_x is not None:
-            frame_center_x = frame.shape[1] // 2
-            # Draw vertical center line
-            cv2.line(annotated_frame, (frame_center_x, 0), (frame_center_x, frame.shape[0]), (255, 255, 0), 2)
-            # Draw line to centroid
-            cv2.line(annotated_frame, (frame_center_x, frame.shape[0]//2), (centroid_x, centroid_y), (0, 255, 255), 3)
-            # Draw centroid point on main frame
-            cv2.circle(annotated_frame, (centroid_x, centroid_y), 8, (0, 0, 255), -1)
+                # Draw center line and centroid indicator on main frame
+                if centroid_x is not None:
+                    frame_center_x = frame.shape[1] // 2
+                    # Draw vertical center line
+                    cv2.line(annotated_frame, (frame_center_x, 0), (frame_center_x, frame.shape[0]), (255, 255, 0), 2)
+                    # Draw line to centroid
+                    cv2.line(annotated_frame, (frame_center_x, frame.shape[0]//2), (centroid_x, centroid_y), (0, 255, 255), 3)
+                    # Draw centroid point on main frame
+                    cv2.circle(annotated_frame, (centroid_x, centroid_y), 8, (0, 0, 255), -1)
 
-        # show results window 
-        cv2.imshow('YOLOv11 Inference', annotated_frame)
-        cv2.imshow('Binary Mask with centroid', centroid_image)  # Show binary mask with centroid window
+                # show results window 
+                combined = np.hstack([annotated_frame, centroid_image])
+                cv2.imshow('YOLOv11 Inference & Binary Mask with centroid', combined)
 
         #break the loop if q is pressed 
         if cv2.waitKey(1) & 0xFF == ord('q'):
