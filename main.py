@@ -3,10 +3,11 @@
 from services.input_service import parse_arguments, validate_model, initialize_camera
 from services.speech_service import Speech
 from sensor.ultrasonic import Ultrasonic
+from services.nav_logic import  generate_binary_mask, generate_centroid_on_mask
+from actuator.haptic import control_vibration_motor
 import time
 import RPi.GPIO as GPIO
 import cv2 
-import numpy as np
 from ultralytics import YOLO
 
 
@@ -26,96 +27,13 @@ source_type, cap = initialize_camera(args.img_source)
 speech_system = Speech(labels=labels) 
 
 
-def generate_centroid_on_mask(binary_mask):
-    #try to find the centroid of the largest free space region in the binary mask
-    
-    # Convert to uint8 and invert: free space=1, obstacles=0
-    mask_uint8 = (binary_mask * 255).astype(np.uint8)
-    inverted_mask = cv2.bitwise_not(mask_uint8)
-    
-    # Find connected components
-    num_labels, labels, stats, centroids = cv2.connectedComponentsWithStats(
-        inverted_mask, connectivity=8
-    )
-    
-    if num_labels < 2:  # Only background exists
-        print("No free space regions detected")
-        return cv2.cvtColor(mask_uint8, cv2.COLOR_GRAY2BGR)
-    
-    # Find largest region (skip background label 0)
-    areas = stats[1:, cv2.CC_STAT_AREA] 
-    max_label = 1 + np.argmax(areas)
-    
-    # Get centroid (x,y)
-    cx, cy = centroids[max_label]
-    cx_int, cy_int = int(round(cx)), int(round(cy))
-
-    # Verify centroid is in free space and if not fall back to deepest interior point 
-    if labels[cy_int, cx_int] != max_label:
-        region_mask = (labels == max_label).astype(np.uint8)
-        dist_transform = cv2.distanceTransform(region_mask, cv2.DIST_L2, 5)
-        _, _, _, max_loc = cv2.minMaxLoc(dist_transform)
-        cx_int, cy_int= max_loc
-    
-    # Create visualization
-    overlay = cv2.cvtColor(mask_uint8, cv2.COLOR_GRAY2BGR)
-    cv2.circle(overlay, (cx_int, cy_int), 5, (0, 0, 255), -1)
-    
-    # Add info text
-    text = f"Centroid: ({cx_int}, {cy_int})"
-    cv2.putText(overlay, text, (cx_int + 10, cy_int - 10),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
-    cv2.putText(overlay, f"Regions: {num_labels-1}", (10, 30),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 0, 0), 2)
-    
-    return overlay, cx_int, cy_int 
 
 
-
-#define motor control 
-def control_vibration_motor(centroid_x, frame_width, distance, vibration_threshold=100):
-    """
-    Control vibration motor based on centroid alignment and obstacle distance
-    
-    Args:
-        centroid_x: X-coordinate of the centroid
-        frame_width: Width of the frame
-        distance: Distance to closest obstacle in cm
-        vibration_threshold: Distance threshold for vibration (default 100cm)
-    """
-    # Calculate frame center
-    frame_center_x = frame_width // 2
-    
-    # Define "facing centroid" tolerance (adjust as needed)
-    alignment_tolerance = 50  # pixels
-    
-    # Check if facing the centroid (within tolerance)
-    facing_centroid = abs(centroid_x - frame_center_x) <= alignment_tolerance
-    
-    # Check if obstacle is within threshold distance
-    obstacle_close = distance <= vibration_threshold
-    
-    # Vibrate only when NOT facing centroid AND obstacle is close
-    should_vibrate = (not facing_centroid) and obstacle_close
-    
-    if should_vibrate:
-        # Turn motor on
-        GPIO.output(GPIO_MOTOR, GPIO.HIGH)
-    else:
-        # Turn motor off
-        GPIO.output(GPIO_MOTOR, GPIO.LOW)
-    
-    return should_vibrate, facing_centroid, obstacle_close
 
 
 
 #initalize ultrasonic sensor
 sensor = Ultrasonic()
-
-#Setting up Vibration Motor 
-GPIO.setmode(GPIO.BCM)
-GPIO_MOTOR = 17
-GPIO.setup(GPIO_MOTOR, GPIO.OUT)
 
 
 
@@ -124,6 +42,7 @@ speak_every_n_frames = 15  # to reduce frequency
 
 # Main processing loop
 #loop through the video frames
+
 while cap.isOpened():
     #read a frame from the video 
     success, frame = cap.read()
@@ -147,28 +66,17 @@ while cap.isOpened():
         # Get distance from ultrasonic sensor
         distance = sensor.calc_distance()
 
-        # binary mask generation 
-        binary_mask = np.zeros(frame.shape[:2], dtype=np.uint8)  # black mask
-        masks = results[0].masks
-        if masks is not None and masks.data is not None:
-            mask_np = masks.data.cpu().numpy().astype(bool)
-            # resize to match frame size
-            # with nearest neighbor interpolation due to computational restrianits
-            mask_np_resized = np.logical_or.reduce(mask_np, axis=0).astype(np.uint8)  
-            binary_mask = cv2.resize(mask_np_resized, (frame.shape[1], frame.shape[0]), interpolation=cv2.INTER_NEAREST)
-
-        #uncomment if using other interpolation methods other than INTER_NEAREST
-        # Ensure the mask is binary: 0 for free space, 1 for obstacles with a bool -> uint8 cast
-        #binary_mask = (binary_mask > 0).astype(np.uint8)
-    
+        # generate binary mask
+        binary_mask = generate_binary_mask(frame, results)
 
         # determine centroid
         centroid_image, centroid_x, centroid_y = generate_centroid_on_mask(binary_mask)
 
       # Control vibration motor based on centroid alignment and distance
         if centroid_x is not None:
+            frame_width = frame.shape[1]
             is_vibrating, facing_centroid, obstacle_close = control_vibration_motor(
-                centroid_x, frame.shape[1], distance, vibration_threshold=100
+                centroid_x, frame_width, distance, vibration_threshold=100
             )
         else:
             is_vibrating = False
