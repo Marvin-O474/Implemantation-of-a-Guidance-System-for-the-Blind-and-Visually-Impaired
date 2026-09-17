@@ -23,18 +23,12 @@ labels = model.names
 
 source_type, cap = initialize_camera(args.img_source)
 
-#Enable speech object
+
+#initalize speech object
 speech_system = Speech(labels=labels) 
 
-
-
-
-
-
-
-#initalize ultrasonic sensor
+#initalize ultrasonic sensor object 
 sensor = Ultrasonic()
-
 
 
 frame_count = 0
@@ -42,7 +36,6 @@ speak_every_n_frames = 15  # to reduce frequency
 
 # Main processing loop
 #loop through the video frames
-
 while cap.isOpened():
     #read a frame from the video 
     success, frame = cap.read()
