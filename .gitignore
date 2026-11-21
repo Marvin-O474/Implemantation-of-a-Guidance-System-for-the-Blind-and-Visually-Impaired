@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Model weights and training output (keep models/.gitkeep)
+models/*
+!models/.gitkeep
+*.pt
+*.onnx
+runs/
+
+# Datasets and recordings
+datasets/
+*.avi
