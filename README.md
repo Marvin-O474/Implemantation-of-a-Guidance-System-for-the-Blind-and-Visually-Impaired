@@ -15,7 +15,6 @@ The model was fine-tuned on roughly 9000 samples across the 60 classes in [data/
 
 - [training/notebooks/DCP.ipynb](training/notebooks/DCP.ipynb): data collection and preprocessing (download, class balancing, merge, export).
 - [training/notebooks/Training.ipynb](training/notebooks/Training.ipynb): train/validation split and YOLO training.
-- [training/scripts/](training/scripts/): the COCO-to-YOLO conversion and label checks from DCP, as reusable scripts.
 
 Put trained weights in `models/` (ignored by git).
 
@@ -67,6 +66,6 @@ src/avs/
   hardware/       GPIO (with FakeGPIO off the Pi), ultrasonic sensor, vibration motor
   speech/         announcement text and espeak playback
   ui/             monitoring window drawing
-training/         notebooks and dataset scripts
+training/         notebooks
 tests/
 ```

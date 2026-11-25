@@ -33,7 +33,7 @@ pythonpath = ["src"]
 
 [tool.ruff]
 line-length = 110
-src = ["src", "tests", "training/scripts"]
+src = ["src", "tests"]
 extend-exclude = ["training/notebooks"]
 
 [tool.ruff.lint]
