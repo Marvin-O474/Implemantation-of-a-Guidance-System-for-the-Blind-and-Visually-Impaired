@@ -7,8 +7,7 @@ venv/
 .pytest_cache/
 .ruff_cache/
 
-# Claude Code (local instructions, not shared)
-.claude/
+
 
 # Jupyter
 .ipynb_checkpoints/
