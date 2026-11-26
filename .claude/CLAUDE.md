@@ -5,6 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Working rules
 
 - Before making any change, read the current state of the whole project first: the current branch, `git status` (including untracked and deleted files), the file tree, `.gitignore`, and every file the change touches or that references it. Do not assume the state matches earlier sessions.
+- anytime you are trying to use any package or tool check always check if the tool or package has being installed and what version has been intalled before making a decision or running a command.
 
 ## Project
 
