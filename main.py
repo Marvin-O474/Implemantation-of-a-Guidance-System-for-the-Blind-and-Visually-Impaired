@@ -1,11 +1,11 @@
 '''' AVS main program '''
 
-from services.input_service import parse_arguments, validate_model, initialize_camera
-from services.speech_service import Speech
+from utils.cli import parse_arguments, validate_model, initialize_camera
+from logic.speech_logic import Speech
 from sensor.ultrasonic import Ultrasonic
-from services.nav_logic import  generate_binary_mask, generate_centroid_on_mask
+from logic.nav_logic import  generate_binary_mask, generate_centroid_on_mask
 from actuator.haptic import control_vibration_motor
-from utils.result_helper import display_results
+from utils.ui import display_results
 import time
 import numpy as np 
 import RPi.GPIO as GPIO
