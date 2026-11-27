@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "avs"
+version = "0.2.0"
+description = "Guidance system for blind and visually impaired users using YOLO segmentation"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "numpy",
+    "opencv-python",
+    "pyyaml",
+    "ultralytics",
+]
+
+[project.optional-dependencies]
+# On Raspberry Pi OS, picamera2 is usually installed with apt (python3-picamera2).
+pi = ["RPi.GPIO", "picamera2"]
+train = ["fiftyone", "pycocotools", "tqdm"]
+dev = ["pytest", "ruff"]
+
+[project.scripts]
+avs = "avs.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 110
+src = ["src", "tests"]
+extend-exclude = ["training/notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]

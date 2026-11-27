@@ -1,1 +1,26 @@
+<<<<<<< HEAD
 .claude/
+=======
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Model weights and training output (keep models/.gitkeep)
+# models/*
+# *.pt
+# *.onnx
+# runs/
+
+# Datasets and recordings
+*.avi
+>>>>>>> improved-repo
