@@ -9,36 +9,36 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-AVS is an assistive navigation system for visually impaired users, running on a Raspberry Pi. A YOLOv11 segmentation model processes live camera frames. The system announces detected objects by speech, finds the largest obstacle-free region, and drives a vibration motor to steer the user toward it. `training/` holds the dataset preparation and training work (COCO + Open Images via fiftyone, trained on Kaggle) for the 60 classes in `data/classes.txt`.
+AVS is an assistive navigation system for visually impaired users, running on a Raspberry Pi. A YOLOv11 segmentation model processes live camera frames. The system announces detected objects by speech, finds the largest obstacle-free region, and drives a vibration motor to steer the user toward it. `training/` holds the dataset preparation and training work (COCO + Open Images via fiftyone, trained on Kaggle) for the 60 classes in `data/classes.txt`. The trained model is in `models/model_v1/`.
 
 ## Commands
 
 ```
-pip install -e ".[dev]"            # dev machine; ".[pi]" on the Pi (plus apt: espeak, python3-picamera2)
-pytest                              # all tests; pytest config adds src/ to the path, no install needed
-pytest tests/test_navigation.py::test_decide   # single test
+pip install -e .                    # on the Pi, after: sudo apt install espeak python3-picamera2 python3-rpi-lgpio
+pip install -e ".[dev]"             # adds ruff; ".[train]" adds fiftyone, pycocotools, tqdm for the notebooks
 ruff check .
-python -m avs --model models/best.pt --source usb0   # or picamera, a video file, an image or image folder
+avs --model models/model_v1/runs/segment/train/weights/best.pt --source usb0   # or --source picamera; same as python -m avs
 ```
 
-Runtime flags: `--thresh`, `--config <yaml>`, `--no-display`, `--no-speech`, `-v`. Press `q` in the window to quit.
+There are no tests. Running the program needs the Pi: `RPi.GPIO` is imported unconditionally in `avs/main.py` and `avs/hardware/`.
 
 ## Architecture
 
-`src/avs/app.py::run` is the only place that wires components together. For each frame:
+`avs` is a single package; `pyproject.toml` installs only `avs*` and maps the `avs` command to `avs.main:main`. Imports between modules are absolute (`from avs.logic.nav_logic import ...`), and only `avs/main.py` imports other project modules.
 
-camera `read()` → `Detector.detect` (YOLO; labels + instance masks) → every Nth frame `build_announcement` → `Speaker.say` → `Ultrasonic.measure_cm` → `build_obstacle_mask` → `find_free_space_target` → `decide` → `VibrationMotor.set` → overlay drawing.
+`avs.main.main()` parses arguments (`avs/utils/cli.py`), loads the YOLO model, opens the camera, then for each frame:
 
-Design rules that keep this working:
+`cap.read()` → `model(frame)` → every 15th frame `Speech.speak(detections)` (`avs/logic/speech_logic.py`, espeak in a thread) → `Ultrasonic.calc_distance()` (`avs/hardware/sensor/ultrasonic.py`) → `generate_binary_mask` → `generate_centroid_on_mask` (`avs/logic/nav_logic.py`) → `control_vibration_motor` (`avs/hardware/actuator/haptic.py`) → `display_results` (`avs/utils/display.py`) and `cv2.imshow`.
 
-- **Pure logic vs hardware.** `navigation/` and `speech/announcer.py` are pure functions with no hardware or ultralytics imports, and they are what the tests cover. Hardware access lives only in `hardware/`, `camera/picamera.py`, `speech/tts.py` and `perception/detector.py`. Keep new logic on the pure side so it stays testable on Windows.
-- **GPIO.** `hardware/gpio.load_gpio()` is the only importer of `RPi.GPIO`. It sets BCM mode once and returns a `FakeGPIO` when not on a Pi. Components receive the gpio object through their constructor. `app.run` calls `cleanup()` once in its `finally` block.
-- **Camera sources** all implement `read() -> frame | None` and `close()` (`camera/base.py`), and `camera.open_source` picks one from the `--source` string. `picamera2` is imported lazily so other sources work off the Pi.
-- **"None" means "no value".** `measure_cm()` returns None on echo timeout, and that does not count as an obstacle. `find_free_space_target()` returns None when there is no free space, and the motor then stays off.
-- **Configuration** is frozen dataclasses in `config.py`. `config/default.yaml` overrides them section by section, and CLI flags override both. Unknown YAML keys raise an error. Add new tunables to both the dataclass and the YAML file.
+The motor vibrates only when an obstacle is within 100 cm and the centroid is more than 8% of the frame width from the centre.
 
 ## Notes
 
-- The ultrasonic TRIG pin is 27 in config, but the original `PAM.py` (in the `legacy` remote's history) used GPIO 4. Confirm against the wiring before changing it.
-- YOLO masks are resized straight to frame size with nearest-neighbour, ignoring letterbox padding, as in the original code.
+- `--source` accepts only `usb<N>` or `picamera`. `--thresh` is parsed but not passed to the model.
+- When there is no free space, `generate_centroid_on_mask` returns only the overlay image, not 3 values, so the unpacking in `main()` would raise.
+- `calc_distance()` returns -1 on an echo timeout, which satisfies `distance <= 100` and counts as "obstacle close".
+- `drive_motor` calls `GPIO.setmode`/`GPIO.setup` on every frame.
+- The picamera path calls `cap.isOpened()` and `cap.read()`, which Picamera2 doesn't have, so it needs an adapter such as `capture_array()`.
+- The ultrasonic TRIG pin defaults to 27 (`Ultrasonic(trig_pin=27, echo_pin=23)`), but the original `PAM.py` (in the `legacy` remote's history) used GPIO 4. Confirm against the wiring before changing it.
+- YOLO masks are resized straight to frame size with nearest-neighbour, ignoring letterbox padding.
 - `training/notebooks/` hold hard-coded Windows/Kaggle paths.

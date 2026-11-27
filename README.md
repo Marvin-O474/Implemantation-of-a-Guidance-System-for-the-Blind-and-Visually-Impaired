@@ -16,56 +16,48 @@ The model was fine-tuned on roughly 9000 samples across the 60 classes in [data/
 - [training/notebooks/DCP.ipynb](training/notebooks/DCP.ipynb): data collection and preprocessing (download, class balancing, merge, export).
 - [training/notebooks/Training.ipynb](training/notebooks/Training.ipynb): train/validation split and YOLO training.
 
-Put trained weights in `models/` (ignored by git).
+The trained model is in [models/model_v1/](models/model_v1/), with the weights at `models/model_v1/runs/segment/train/weights/best.pt`.
 
 ## Setup
 
 On the Raspberry Pi:
 
 ```
-sudo apt install espeak python3-picamera2
-pip install -e ".[pi]"
+sudo apt install espeak python3-picamera2 python3-rpi-lgpio
+pip install -e .
 ```
 
-On a development machine (no hardware; GPIO is replaced with a stand-in):
+`python3-rpi-lgpio` provides the `RPi.GPIO` module on the Pi 5. If you use a virtual environment, create it with `--system-site-packages` so it can see the apt packages.
 
-```
-pip install -e ".[dev]"
-```
+Optional extras: `pip install -e ".[train]"` for the training notebooks, `pip install -e ".[dev]"` for ruff.
 
 ## Running
 
 ```
-python -m avs --model models/best.pt --source usb0
-python -m avs --model models/best.pt --source picamera
-python -m avs --model models/best.pt --source path/to/video.mp4
-python -m avs --model models/best.pt --source path/to/images/
+avs --model models/model_v1/runs/segment/train/weights/best.pt --source usb0
+avs --model models/model_v1/runs/segment/train/weights/best.pt --source picamera
 ```
 
-Options: `--thresh 0.4`, `--config my.yaml`, `--no-display`, `--no-speech`, `-v`. Press `q` in the window to quit.
+`python -m avs` works the same way as `avs`. `--source` takes `usb<N>` (USB camera N) or `picamera`. Press `q` in the window to quit.
 
-Pins, thresholds, camera resolution and speech settings are in [config/default.yaml](config/default.yaml).
-
-## Tests
-
-```
-pytest
-```
-
-The tests cover navigation, guidance, speech text and config. They need only `numpy`, `opencv-python`, `pyyaml` and `pytest`.
+The program needs the Pi hardware (`RPi.GPIO`, the ultrasonic sensor and the motor) to run.
 
 ## Layout
 
 ```
-src/avs/
-  app.py          main loop
-  cli.py, config.py
-  camera/         USB, Pi camera, video and image sources behind one read()/close() interface
-  perception/     YOLO wrapper
-  navigation/     obstacle mask, free-space target, vibrate decision (pure logic)
-  hardware/       GPIO (with FakeGPIO off the Pi), ultrasonic sensor, vibration motor
-  speech/         announcement text and espeak playback
-  ui/             monitoring window drawing
+avs/
+  main.py         main loop and entry point (the `avs` command)
+  __main__.py     lets `python -m avs` run main()
+  hardware/
+    actuator/     haptic.py: vibration motor control
+    sensor/       ultrasonic.py: ultrasonic distance sensor
+  logic/
+    nav_logic.py     obstacle mask and free-space centroid
+    speech_logic.py  spoken announcements via espeak
+  utils/
+    cli.py        command-line arguments and camera setup
+    display.py    status text on the monitoring window
+data/             classes.txt and the dataset link
+models/           trained model and training results
 training/         notebooks
-tests/
 ```

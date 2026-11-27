@@ -9,31 +9,27 @@ description = "Guidance system for blind and visually impaired users using YOLO 
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [
-    "numpy",
-    "opencv-python",
-    "pyyaml",
-    "ultralytics",
+    "numpy>=1.24",
+    "opencv-python>=4.8",
+    "ultralytics>=8.3",  # YOLO11 models need ultralytics 8.3 or newer
 ]
+# Raspberry Pi system packages (not on pip; install with apt):
+#   sudo apt install espeak python3-picamera2 python3-rpi-lgpio
+# python3-rpi-lgpio provides the RPi.GPIO module on the Pi 5.
 
 [project.optional-dependencies]
-# On Raspberry Pi OS, picamera2 is usually installed with apt (python3-picamera2).
-pi = ["RPi.GPIO", "picamera2"]
-train = ["fiftyone", "pycocotools", "tqdm"]
-dev = ["pytest", "ruff"]
+train = ["fiftyone", "pycocotools", "tqdm"]  # training/notebooks
+dev = ["ruff"]
 
 [project.scripts]
-avs = "avs.cli:main"
+avs = "avs.main:main"
 
 [tool.setuptools.packages.find]
-where = ["src"]
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["src"]
+include = ["avs*"]
 
 [tool.ruff]
 line-length = 110
-src = ["src", "tests"]
+target-version = "py39"
 extend-exclude = ["training/notebooks"]
 
 [tool.ruff.lint]
