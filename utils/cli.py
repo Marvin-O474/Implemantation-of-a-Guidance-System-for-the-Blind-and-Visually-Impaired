@@ -58,9 +58,9 @@ def initialize_camera(img_source):
 
 # Intilize image source
     if source_type == 'usb':  
-        cap = cv2.VideoCapture(usb_idx)
+        cap = cv2.VideoCapture(usb_idx) # pyright: ignore[reportPossiblyUnboundVariable]
     elif source_type == 'picamera':
-        from picamera2 import Picamera2
+        from picamera2 import Picamera2 # type: ignore
     # resW and resH are palceholder values and should be adjusted based on a camera and processing requirements 
         resW = 1280
         resH = 720
@@ -72,5 +72,5 @@ def initialize_camera(img_source):
     )
         cap.start()
 
-    return source_type,cap
+    return source_type,cap # type: ignore
 

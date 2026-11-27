@@ -5,10 +5,10 @@ from logic.speech_logic import Speech
 from sensor.ultrasonic import Ultrasonic
 from logic.nav_logic import  generate_binary_mask, generate_centroid_on_mask
 from actuator.haptic import control_vibration_motor
-from utils.ui import display_results
+from utils.display import display_results
 import time
 import numpy as np 
-import RPi.GPIO as GPIO
+import RPi.GPIO as GPIO # type: ignore
 import cv2 
 from ultralytics import YOLO
 
@@ -123,5 +123,5 @@ GPIO.cleanup()
 if source_type == 'usb':
     cap.release()
 elif source_type == 'picamera':
-    cap.stop() 
+    cap.stop()  # type: ignore
 cv2.destroyAllWindows()
