@@ -1,6 +1,6 @@
 # Implementation of a Guidance System For Blind and Visually Impaired Individuals Using Computer Vision and Object Detection
 
-AVS runs on a Raspberry Pi. A fine-tuned `YOLOv11-seg` model segments obstacles in the live camera feed. The system:
+AVS (Advanced Vision Systems) is used to describe the project throughout the repo. AVS runs on a Raspberry Pi. A fine-tuned `YOLOv11-seg` model segments obstacles in the live camera feed. The system:
 
 - announces what it sees with text-to-speech (e.g. "2 chairs, bed and person"),
 - finds the largest obstacle-free region and picks a target point inside it,
