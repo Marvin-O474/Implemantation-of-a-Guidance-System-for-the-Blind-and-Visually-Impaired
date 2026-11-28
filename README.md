@@ -9,6 +9,8 @@ AVS (Advanced Vision Systems) is used to describe the project throughout the rep
 
 Video demonstration: https://drive.google.com/file/d/1OJg3bnEQ_tIw0uW7pJ9I0SLXBmLOBDJU/view?usp=sharing
 
+Technical Documentation: https://drive.google.com/file/d/143UeLXs75ItC4hnuylOSlOZQcwSPVjww/view?usp=sharing
+
 ## Model and dataset
 
 The model was fine-tuned on roughly 9000 samples across the 60 classes in [data/classes.txt](data/classes.txt). Images came from COCO and Open Images (OID) through `fiftyone`. Training ran on Kaggle.
